@@ -6,6 +6,7 @@ on Windows and Linux regardless of the working directory.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -14,6 +15,18 @@ from typing import Any
 import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+# Set by the in-browser (stlite/Pyodide) build in browser_demo/: no training, verified models only, no live SHAP.
+BROWSER_DEMO = os.environ.get("HOMEWISE_BROWSER_DEMO", "").strip().lower() in ("1", "true", "yes", "on")
+if BROWSER_DEMO:
+    import warnings
+
+    # The browser runtime has scikit-learn 1.8, the model was saved with 1.9. Its predictions were checked to match there
+    # (browser_demo/verified_models.json), so the version-mismatch warning would only be noise in the browser console;
+    # so would threadpoolctl's deprecation notice from Pyodide.
+    warnings.filterwarnings("ignore", message="Trying to unpickle estimator")
+    warnings.filterwarnings("ignore", message=r"JsProxy\.as_object_map\(\) is deprecated")
+
 CONFIG_FILE = PROJECT_ROOT / "config.yaml"
 
 

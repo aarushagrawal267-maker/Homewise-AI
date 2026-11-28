@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .config import ID_COL, KAGGLE_URL, PATHS, TARGET
+from .config import BROWSER_DEMO, ID_COL, KAGGLE_URL, PATHS, TARGET
 
 # Reference MD5 checksums of the competition files (sizes 460,676 and 451,405
 # bytes, matching the files listed on the Kaggle competition data page).
@@ -34,6 +34,15 @@ EXPECTED_MD5 = {
 MIRROR_URLS = {
     "train.csv": "https://d2l-data.s3-accelerate.amazonaws.com/kaggle_house_pred_train.csv",
     "test.csv": "https://d2l-data.s3-accelerate.amazonaws.com/kaggle_house_pred_test.csv",
+}
+
+# A browser cannot read the d2l mirror (it sends no CORS headers), so the in-browser demo uses this public copy on the
+# Hugging Face Hub, pinned to one revision. Like the d2l copy, it is accepted only if its MD5 matches the Kaggle files.
+BROWSER_MIRROR_URLS = {
+    "train.csv": "https://huggingface.co/datasets/michaelmallari/house-prices-advanced-regression-techniques/"
+                 "resolve/24c6e7b2e17dad427d71a9882bedd1448c81539c/train.csv",
+    "test.csv": "https://huggingface.co/datasets/michaelmallari/house-prices-advanced-regression-techniques/"
+                "resolve/24c6e7b2e17dad427d71a9882bedd1448c81539c/test.csv",
 }
 
 
@@ -67,7 +76,12 @@ def dataset_status() -> dict[str, dict]:
     status = {}
     for name in ("train.csv", "test.csv", "data_description.txt"):
         p = PATHS.raw_data / name
-        entry = {"path": str(p), "exists": p.exists()}
+        # Project-relative, so saved reports do not leak the machine's absolute paths
+        try:
+            shown = p.relative_to(PATHS.root).as_posix()
+        except ValueError:
+            shown = p.name
+        entry = {"path": shown, "exists": p.exists()}
         if p.exists():
             entry["size_bytes"] = p.stat().st_size
             if name in EXPECTED_MD5:
@@ -103,7 +117,7 @@ def _download_via_kaggle(dest: Path) -> bool:
 
 def _download_via_mirror(dest: Path) -> list[str]:
     fetched = []
-    for name, url in MIRROR_URLS.items():
+    for name, url in (BROWSER_MIRROR_URLS if BROWSER_DEMO else MIRROR_URLS).items():
         target = dest / name
         if target.exists():
             continue

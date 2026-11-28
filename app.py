@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.config import BROWSER_DEMO  # noqa: E402
 from src.ui import inject_css  # noqa: E402
 
 st.set_page_config(
@@ -28,7 +29,7 @@ st.logo(str(ROOT / "assets" / "images" / "logo.svg"), icon_image=str(ROOT / "ass
         size="large")
 
 P = ROOT / "pages"
-nav = st.navigation({
+pages = {
     "Overview": [
         st.Page(P / "0_Home.py", title="Home", icon=":material/home:", default=True),
     ],
@@ -51,5 +52,13 @@ nav = st.navigation({
     "Project": [
         st.Page(P / "11_About.py", title="About HomeWise AI", icon=":material/info:"),
     ],
-})
+}
+if BROWSER_DEMO:  # SHAP and training need the full app (see browser_demo/build.py)
+    hidden = {"AI Property Insights", "Explainable AI", "AI Experiment Lab"}
+    pages = {group: [p for p in items if p.title not in hidden] for group, items in pages.items()}
+nav = st.navigation(pages)
+if BROWSER_DEMO:
+    st.info("**Browser demo** — runs entirely in your browser. Some features (model training, SHAP explanations and the "
+            "AI insights built on them) are only in the full app, which runs locally — see the project README.",
+            icon=":material/language:")
 nav.run()

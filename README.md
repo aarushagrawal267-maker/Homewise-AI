@@ -10,6 +10,14 @@ twins** rebuilt from each home's attributes and a **3D market galaxy** of every 
 > Research and educational prototype trained on historical sales from Ames, Iowa (2006–2010). It is not an
 > appraisal, does not reflect today's market, and cannot value homes in other cities or countries.
 
+**Live demo:** https://huggingface.co/spaces/agrawalaarush08/homewise-ai
+
+> The live demo is a **browser-only build**: the app runs entirely in your browser (Python compiled to WebAssembly),
+> so the first load takes about 30–60 seconds. It uses the committed production model, checked to give the same prices
+> in the browser as with the pinned libraries (largest difference $9.3 × 10⁻¹⁰ over all 2,919 Kaggle homes). Model
+> training, SHAP explanations and the AI insights built on them need the full app — see
+> [Browser demo](#browser-demo).
+
 ---
 
 ## Contents
@@ -34,7 +42,6 @@ twins** rebuilt from each home's attributes and a **3D market galaxy** of every 
 ```bash
 git clone https://github.com/aarushagrawal267-maker/Homewise-AI.git homewise-ai
 cd homewise-ai
-git checkout claude/project-completion   # only needed until this branch is merged into main
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 python scripts/download_data.py    # fetches the checksum-verified Kaggle CSVs into data/raw/
@@ -395,7 +402,6 @@ You need Python 3.11 or 3.12 (64-bit, from python.org; tick *Add python.exe to P
 ```powershell
 git clone https://github.com/aarushagrawal267-maker/Homewise-AI.git homewise-ai
 cd homewise-ai
-git checkout claude/project-completion   # only needed until this branch is merged into main
 py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -451,6 +457,30 @@ streamlit run app.py
 
 Then open <http://localhost:8501>. Three.js is served locally, so the 3D views work offline. Fonts fall back to
 system fonts when offline.
+
+### Browser demo
+
+The live demo is a static site built by `browser_demo/build.py` and hosted as a free *static* Hugging Face Space. It
+runs this same Streamlit app in the browser with [stlite](https://github.com/whitphx/stlite) (Pyodide 314.0.3:
+Python 3.14, scikit-learn 1.8.0), with `HOMEWISE_BROWSER_DEMO=1`. Because the browser's libraries differ from the
+pinned ones, nothing is shipped unless it was checked:
+
+* **Model.** The browser has XGBoost 2.1.4, which reads the committed XGBoost 3.x ensemble member wrongly (about 11.5
+  log units off), so the build replaces that member with `src/xgb_numpy.py`, a NumPy evaluation of the same fitted
+  trees. `browser_demo/verify_models.py` writes the production model's prices (and each ensemble member's log price)
+  for all 2,919 Kaggle homes; it was run on the committed model with the pinned libraries and on the converted model
+  inside the browser runtime (`browser_demo/verify.html`). The largest differences are in
+  `browser_demo/verified_models.json` ($9.3 × 10⁻¹⁰ for the price; 0 for the XGBoost member), and `build.py` refuses to
+  build above one cent. The candidate models in `models/candidates/` are not used by the app and are not shipped.
+* **Explanations.** The SHAP library cannot run in the browser, so the Explainable AI and AI Property Insights pages
+  and the SHAP sections of other pages are left out rather than approximated.
+* **Data.** The Kaggle CSVs are not shipped. The browser downloads them from a copy on the Hugging Face Hub (pinned to
+  one revision, since the d2l mirror does not allow browser downloads) and accepts it only if the MD5 checksums match
+  the competition files.
+* The AI Experiment Lab (training) is hidden; it needs the full app.
+
+To rebuild: `python browser_demo/build.py` with the pinned requirements, then upload `browser_demo/dist/` to a static
+Space.
 
 ## 23. Testing
 

@@ -1,0 +1,16 @@
+{
+  "what": "Largest |difference| between the converted production model in the browser runtime and the committed model with the pinned desktop libraries, over all 2,919 Kaggle homes (train + test): sale price in US dollars, and each ensemble member on the log-price scale.",
+  "browser_runtime": "Pyodide 314.0.3 in Chromium (scikit-learn 1.8.0, NumPy 2.4.3, pandas 3.0.2; no XGBoost: the XGBoost member runs as src.xgb_numpy.NumpyXGBRegressor), as loaded by @stlite/browser 1.12.2",
+  "reference": "Python 3.12, scikit-learn 1.9.1, NumPy 2.4.6, pandas 3.0.5, xgboost 3.2.0 (requirements.txt pins)",
+  "checked": "2026-11-28",
+  "max_abs_diff_usd": {
+    "homewise_model": 9.313225746154785e-10
+  },
+  "max_abs_diff_log_price": {
+    "lasso": 1.7763568394002505e-15,
+    "xgboost": 0.0,
+    "gradient_boosting": 0.0,
+    "ridge": 1.7763568394002505e-15
+  },
+  "not_used_by_the_app": "models/candidates/* are not shipped. Unconverted, the browser's XGBoost 2.1.4 reads the committed XGBoost 3.x member about 11.5 log units off, which is why it is converted."
+}

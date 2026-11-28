@@ -11,7 +11,7 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
-from .config import ID_COL, PATHS, TARGET
+from .config import BROWSER_DEMO, ID_COL, PATHS, TARGET
 from .data_dictionary import friendly
 from .visualization import money
 
@@ -230,7 +230,20 @@ def _explainer_resource():
     return HomeWiseExplainer(eng.model, eng.bundle["background"])
 
 
+def shap_unavailable() -> bool:
+    """True in the browser demo, where the SHAP library cannot run; pages then omit explanations instead of
+    approximating them."""
+    from .explainability import SHAP_AVAILABLE
+    return BROWSER_DEMO and not SHAP_AVAILABLE
+
+
+NO_SHAP_NOTE = ("SHAP explanations are only in the full app, which runs locally: the SHAP library cannot run in this "
+                "browser demo, and HomeWise AI does not substitute an approximation.")
+
+
 def load_explainer_cached():
+    if shap_unavailable():
+        return None
     return None if load_engine_cached() is None else _explainer_resource()
 
 
