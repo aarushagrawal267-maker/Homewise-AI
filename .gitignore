@@ -45,3 +45,6 @@ kaggle.json
 
 # Node (in case front-end tooling is added)
 node_modules/
+
+# Browser-demo build output (browser_demo/build.py)
+browser_demo/dist/

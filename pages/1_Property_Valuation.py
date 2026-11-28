@@ -8,7 +8,7 @@ from src.three_scenes import house_scene_html, house_spec
 from src.ui import (
     contribution_chips, dataset_record, footer, house_sub, inputs_from_record, load_explainer_cached,
     load_finder_cached, md, note, page_header, price_card, property_form, property_picker, require_data,
-    require_engine, section, show_input_errors, three,
+    require_engine, section, show_input_errors, three, NO_SHAP_NOTE, shap_unavailable,
 )
 from src.visualization import contribution_bar, money
 
@@ -63,19 +63,23 @@ with out_col:
                                            money(result.estimate), house_sub(rec))]), height=430)
 
 if result is not None:
-    explainer = load_explainer_cached()
-    expl = explainer.explain(result.record)
-    row = expl.row(0)
-    section("Why this estimate", "Exact SHAP contributions of the model, converted to approximate dollars.")
-    c1, c2 = st.columns([1, 1.3], gap="large")
-    with c1:
-        md(contribution_chips(row, 4))
-        md(f'<p style="color:var(--ink-3);font-size:12.5px;margin-top:14px">The model starts from the average '
-           f'training-home log price ({money(expl.base_price)}) and each characteristic moves it up or down. '
-           'Contributions describe the model, not causal market effects.</p>')
-        st.page_link("pages/3_Explainable_AI.py", label="Full explanation & waterfall", icon=":material/psychology:")
-    with c2:
-        st.plotly_chart(contribution_bar(row, top=10), width="stretch")
+    if shap_unavailable():
+        section("Why this estimate", "Feature contributions (SHAP).")
+        note(NO_SHAP_NOTE)
+    else:
+        explainer = load_explainer_cached()
+        expl = explainer.explain(result.record)
+        row = expl.row(0)
+        section("Why this estimate", "Exact SHAP contributions of the model, converted to approximate dollars.")
+        c1, c2 = st.columns([1, 1.3], gap="large")
+        with c1:
+            md(contribution_chips(row, 4))
+            md(f'<p style="color:var(--ink-3);font-size:12.5px;margin-top:14px">The model starts from the average '
+               f'training-home log price ({money(expl.base_price)}) and each characteristic moves it up or down. '
+               'Contributions describe the model, not causal market effects.</p>')
+            st.page_link("pages/3_Explainable_AI.py", label="Full explanation & waterfall", icon=":material/psychology:")
+        with c2:
+            st.plotly_chart(contribution_bar(row, top=10), width="stretch")
 
     finder = load_finder_cached()
     section("Closest historical sales", "Real Ames sales most similar to this property (not live listings).")
@@ -88,7 +92,8 @@ if result is not None:
                    unsafe_allow_html=True)
     st.write("")
     b1, b2, b3 = st.columns(3)
-    b1.page_link("pages/2_AI_Property_Insights.py", label="AI insights for this home", icon=":material/auto_awesome:")
+    if not shap_unavailable():  # the insights page is built on SHAP, so the browser demo hides it
+        b1.page_link("pages/2_AI_Property_Insights.py", label="AI insights for this home", icon=":material/auto_awesome:")
     b2.page_link("pages/6_Renovation_Simulator.py", label="Simulate renovations", icon=":material/construction:")
     b3.page_link("pages/7_Affordability_Explorer.py", label="Check affordability", icon=":material/account_balance_wallet:")
 footer()

@@ -11,7 +11,7 @@ from src.three_scenes import house_scene_html, house_spec
 from src.ui import (
     NEIGHBORHOOD_NAMES, current_property, dataset_record, footer, house_sub, kpis, load_explainer_cached,
     load_finder_cached, md, note, page_header, property_picker, require_data, require_engine, section,
-    show_input_errors, three,
+    show_input_errors, three, NO_SHAP_NOTE,
 )
 from src.visualization import SERIES, money, radar, style
 
@@ -115,15 +115,18 @@ with c2:
     st.plotly_chart(style(fig, "Model estimates", legend=False, height=440), width="stretch")
 
 section("Why the model prices them differently", f"Explanation difference: {names[1]} relative to {names[0]}.")
-ea = explainer.explain(profiles[0]).contributions.iloc[0]
-eb = explainer.explain(profiles[1]).contributions.iloc[0]
-d = explanation_difference(ea, eb, top=10).iloc[::-1]
-fig = go.Figure(go.Bar(x=d["pct_effect"], y=[friendly(f) for f in d["feature"]], orientation="h",
-                       marker=dict(color=[SERIES[1] if v >= 0 else SERIES[2] for v in d["pct_effect"]], cornerradius=4),
-                       hovertemplate="%{y}: %{x:+.1f}% effect on estimate<extra></extra>"))
-fig.add_vline(x=0, line=dict(color="rgba(255,255,255,.25)"))
-fig.update_xaxes(title=f"Effect on {names[1]}'s estimate relative to {names[0]} (%)", ticksuffix="%")
-st.plotly_chart(style(fig, legend=False, height=420), width="stretch")
-note("Differences in SHAP contributions explain how the model distinguishes the two homes. They are associations "
-     "learned from historical sales, not causal effects.", "info")
+if explainer is None:
+    note(NO_SHAP_NOTE)
+else:
+    ea = explainer.explain(profiles[0]).contributions.iloc[0]
+    eb = explainer.explain(profiles[1]).contributions.iloc[0]
+    d = explanation_difference(ea, eb, top=10).iloc[::-1]
+    fig = go.Figure(go.Bar(x=d["pct_effect"], y=[friendly(f) for f in d["feature"]], orientation="h",
+                           marker=dict(color=[SERIES[1] if v >= 0 else SERIES[2] for v in d["pct_effect"]], cornerradius=4),
+                           hovertemplate="%{y}: %{x:+.1f}% effect on estimate<extra></extra>"))
+    fig.add_vline(x=0, line=dict(color="rgba(255,255,255,.25)"))
+    fig.update_xaxes(title=f"Effect on {names[1]}'s estimate relative to {names[0]} (%)", ticksuffix="%")
+    st.plotly_chart(style(fig, legend=False, height=420), width="stretch")
+    note("Differences in SHAP contributions explain how the model distinguishes the two homes. They are associations "
+         "learned from historical sales, not causal effects.", "info")
 footer()

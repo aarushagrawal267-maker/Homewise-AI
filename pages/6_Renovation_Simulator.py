@@ -12,7 +12,7 @@ from src.renovation_simulator import (
 from src.three_scenes import house_scene_html, house_spec
 from src.ui import (
     QUAL_NAMES, current_property, dataset_record, footer, inputs_from_record, kpis, load_explainer_cached, md, note,
-    page_header, property_picker, require_data, require_engine, section, show_input_errors, three,
+    page_header, property_picker, require_data, require_engine, section, show_input_errors, three, NO_SHAP_NOTE,
 )
 from src.visualization import SERIES, money, style
 
@@ -142,14 +142,17 @@ with c1:
     md("<div class='hw-insight'><div class='q'>Fields changed in the model input</div><div class='a'>" +
        "<br>".join(f"{friendly(f.field)}: {f.before} → {f.after}" for f in r.changed_fields.itertuples()) + "</div></div>")
 with c2:
-    ea = explainer.explain(r.original_record).contributions.iloc[0]
-    eb = explainer.explain(r.modified_record).contributions.iloc[0]
-    shift = log_contribution_shift(ea, eb).iloc[::-1]
-    fig = go.Figure(go.Bar(x=shift["pct"], y=[friendly(f) for f in shift["feature"]], orientation="h",
-                           marker=dict(color=[SERIES[1] if v >= 0 else SERIES[2] for v in shift["pct"]], cornerradius=4),
-                           hovertemplate="%{y}: %{x:+.2f}%<extra></extra>"))
-    fig.update_xaxes(title="Change in SHAP effect on the estimate (%)", ticksuffix="%")
-    st.plotly_chart(style(fig, "Shift in feature contributions", legend=False, height=360), width="stretch")
+    if explainer is None:
+        note(NO_SHAP_NOTE)
+    else:
+        ea = explainer.explain(r.original_record).contributions.iloc[0]
+        eb = explainer.explain(r.modified_record).contributions.iloc[0]
+        shift = log_contribution_shift(ea, eb).iloc[::-1]
+        fig = go.Figure(go.Bar(x=shift["pct"], y=[friendly(f) for f in shift["feature"]], orientation="h",
+                               marker=dict(color=[SERIES[1] if v >= 0 else SERIES[2] for v in shift["pct"]], cornerradius=4),
+                               hovertemplate="%{y}: %{x:+.2f}%<extra></extra>"))
+        fig.update_xaxes(title="Change in SHAP effect on the estimate (%)", ticksuffix="%")
+        st.plotly_chart(style(fig, "Shift in feature contributions", legend=False, height=360), width="stretch")
 
 section("Sensitivity", "Model estimate as one characteristic sweeps across a range, everything else fixed.")
 feat = st.selectbox("Characteristic", ["OverallQual", "GrLivArea", "TotalBsmtSF", "GarageCars", "FullBath"], format_func=friendly)
